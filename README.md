@@ -1,23 +1,52 @@
 # Laptop Guard
 
-Scans the face in front of a MacBook on wake or login. If it doesn't match the owner, it sends a photo alert to the owner's phone through ntfy.
+Checks who opened your MacBook. If the face isn't yours, you get a photo on your phone and can show a warning on the screen or shut the Mac down.
 
-## Features
-- Face check using the front camera
-- Phone alert with photo and action buttons
-- Show a warning message on the Mac from the phone
-- Remote shutdown, only when the owner chooses it
+## How it works
+- `guard.py` scans the camera on wake or login and sends alerts through [ntfy](https://ntfy.sh)
+- `listener.py` waits for your commands and carries them out
+- `common.py` holds the shared configuration
 
 ## Setup (macOS)
-1. python3 -m venv venv
-2. ./venv/bin/pip install -r requirements.txt
-3. Copy config.example.json to config.json and set your own topics
-4. Add a clear photo of your face as me.jpg
-5. Run guard.py on wake (sleepwatcher) and listener.py at login (LaunchAgent)
 
-Remote shutdown also needs a sudoers rule allowing only /sbin/shutdown -h now.
+Run these from `~/laptop-guard`.
+
+1. Install:
+
+       brew install cmake sleepwatcher
+       python3 -m venv venv
+       ./venv/bin/pip install -r requirements.txt
+
+2. Copy `config.example.json` to `config.json` and set two different topics. Make `cmd_topic` long and random:
+
+       python3 -c "import secrets; print('guardcmd-' + secrets.token_urlsafe(16))"
+
+3. Add a clear photo of your face as `me.jpg`, and subscribe to your alert topic in the ntfy app.
+
+4. Test: `./venv/bin/python guard.py --fake-stranger`, then allow camera access.
+
+5. Scan on wake:
+
+       chmod +x run.command
+       echo 'open -g -j "$HOME/laptop-guard/run.command"' > ~/.wakeup
+       chmod +x ~/.wakeup
+       brew services start sleepwatcher
+
+6. Scan on login: add `run.command` under System Settings > General > Login Items.
+
+7. Start the listener at login with a LaunchAgent that runs `venv/bin/python listener.py`, with `RunAtLoad` and `KeepAlive` set to true.
+
+## Remote shutdown
+`config.json` starts with `"dry_run": true`, so shutdown is only logged. To enable it, set it to `false` and allow that one command without a password (replace `YOUR_USERNAME`):
+
+    echo 'YOUR_USERNAME ALL=(root) NOPASSWD: /sbin/shutdown -h now' | sudo tee /etc/sudoers.d/guard
+    sudo chmod 440 /etc/sudoers.d/guard
+    sudo visudo -c
+
+Restart the listener after changing `config.json`.
 
 ## Limitations
-- The Mac must be awake and online to receive commands, and they can be slow
-- Face matching can be wrong in poor light
-- Anyone who knows the command topic can control the listener, so keep it secret
+- The Mac must be awake and online, and commands can take minutes
+- Face matching can fail in poor light, and a photo may fool it
+- Anyone who knows `cmd_topic` can control the listener
+- Alert photos pass through the ntfy server, and anyone who knows `topic` can see them

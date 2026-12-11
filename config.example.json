@@ -1,1 +1,5 @@
-{"topic": "your-alert-topic", "cmd_topic": "a-long-random-secret"}
+{
+  "topic": "your-alert-topic",
+  "cmd_topic": "a-long-random-secret",
+  "dry_run": true
+}
