@@ -60,7 +60,13 @@ Windows needs no extra permission for shutdown; just set `"dry_run": false`.
 
 Restart the listener after changing `config.json`.
 
+## Alert buttons
+- **This is me**: dismisses the alert and cancels any pending follow-up
+- **Warn him**: shows a message on the screen, then checks again 30 seconds later
+- **Shut down Mac**: shuts down, if remote shutdown is enabled
+
 ## Limitations
+- Alert buttons contain the command topic, so make **both** topics long and random
 - The Mac must be awake and online, and commands can take minutes
 - Face matching can fail in poor light, and a photo may fool it
 - Anyone who knows `cmd_topic` can control the listener

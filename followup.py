@@ -16,6 +16,10 @@ def main():
         notify_phone("The computer slept after your warning.")
         return
 
+    dismissed = BASE / "itsme.txt"
+    if dismissed.exists() and float(dismissed.read_text()) >= start:
+        return  # you tapped "This is me" while we were waiting
+
     matched, reason, photo = scan(load_owner())
     if matched:
         notify_phone("Follow-up: it looks like you at the computer now.")

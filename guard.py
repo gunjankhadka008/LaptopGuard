@@ -26,9 +26,9 @@ PENDING = BASE / "pending"    # alerts waiting to be sent
 
 # Buttons shown under the alert on the phone.
 ACTIONS = (
-    f"http, Shut down Mac, {CMD_URL}, method=POST, body=shutdown; "
+    f"http, This is me, {CMD_URL}, method=POST, body=itsme; "
     f"http, Warn him, {CMD_URL}, method=POST, body={WARN_TEXT}; "
-    f"view, Type a message, {CMD_URL}"
+    f"http, Shut down Mac, {CMD_URL}, method=POST, body=shutdown"
 )
 
 

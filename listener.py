@@ -67,7 +67,10 @@ def shut_down():
 
 
 def handle(text):
-    if text.lower() == "shutdown":
+    if text == "itsme":
+        (BASE / "itsme.txt").write_text(str(time.time()))
+        notify_phone("OK, it's you. No follow-up check.")
+    elif text.lower() == "shutdown":
         shut_down()
     elif text:
         show_message(text)
