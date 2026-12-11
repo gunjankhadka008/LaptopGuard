@@ -1,6 +1,6 @@
 # Laptop Guard
 
-Checks who opened your MacBook. If the face isn't yours, you get a photo on your phone and can show a warning on the screen or shut the Mac down.
+Checks who opened your laptop. If the face isn't yours, you get a photo on your phone and can show a warning on the screen or shut it down. After a warning, it sends a second photo 30 seconds later.
 
 ## How it works
 - `guard.py` scans the camera on wake or login and sends alerts through [ntfy](https://ntfy.sh)
@@ -27,7 +27,7 @@ Run these from `~/laptop-guard`.
 
 5. Scan on wake:
 
-       chmod +x run.command
+       chmod +x run.command followup.command
        echo 'open -g -j "$HOME/laptop-guard/run.command"' > ~/.wakeup
        chmod +x ~/.wakeup
        brew services start sleepwatcher
@@ -36,7 +36,22 @@ Run these from `~/laptop-guard`.
 
 7. Start the listener at login with a LaunchAgent that runs `venv/bin/python listener.py`, with `RunAtLoad` and `KeepAlive` set to true.
 
-## Remote shutdown
+## Setup (Windows, not yet tested)
+
+1. Install Python, CMake and Visual Studio Build Tools (with "Desktop development with C++").
+2. In the project folder:
+
+       py -m venv venv
+       venv\Scripts\pip install -r requirements.txt
+
+3. Add `config.json` and `me.jpg` as in the macOS steps 2 and 3.
+4. Test: `venv\Scripts\python guard.py --fake-stranger`
+5. In Task Scheduler, create a task that runs `run.bat` with the triggers "At log on" and "On workstation unlock", set to run only when you are logged on.
+6. Create a second task that runs `run_listener.bat` "At log on". Under Settings, turn off "Stop the task if it runs longer than".
+
+Windows needs no extra permission for shutdown; just set `"dry_run": false`.
+
+## Remote shutdown (macOS)
 `config.json` starts with `"dry_run": true`, so shutdown is only logged. To enable it, set it to `false` and allow that one command without a password (replace `YOUR_USERNAME`):
 
     echo 'YOUR_USERNAME ALL=(root) NOPASSWD: /sbin/shutdown -h now' | sudo tee /etc/sudoers.d/guard

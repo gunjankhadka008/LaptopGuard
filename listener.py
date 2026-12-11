@@ -1,7 +1,9 @@
 """Wait for commands from the phone: show a message or shut down."""
+import ctypes
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 
@@ -9,6 +11,7 @@ import requests
 
 from common import BASE, CMD_URL, DRY_RUN, log, notify_phone
 
+WINDOWS = sys.platform == "win32"
 SPEAK = True      # also read messages out loud
 MAX_AGE = 120     # ignore commands older than this many seconds
 SEEN = BASE / "seen.txt"
@@ -24,18 +27,43 @@ end run
 
 
 def show_message(text):
-    subprocess.Popen(["osascript", "-e", DIALOG, text])
-    if SPEAK:
-        subprocess.Popen(["say", text])
+    if WINDOWS:
+        # 0x1030: warning icon, stays on top
+        threading.Thread(target=ctypes.windll.user32.MessageBoxW,
+                         args=(None, text, "Message from the owner", 0x1030),
+                         daemon=True).start()
+        if SPEAK:
+            speak = ("Add-Type -AssemblyName System.Speech; "
+                     "(New-Object System.Speech.Synthesis.SpeechSynthesizer)"
+                     ".Speak($env:GUARD_TEXT)")
+            subprocess.Popen(["powershell", "-NoProfile", "-Command", speak],
+                             env={**os.environ, "GUARD_TEXT": text})
+    else:
+        subprocess.Popen(["osascript", "-e", DIALOG, text])
+        if SPEAK:
+            subprocess.Popen(["say", text])
+
+
+def start_followup():
+    """Check again shortly, to see whether the person left."""
+    if WINDOWS:
+        subprocess.Popen([sys.executable, str(BASE / "followup.py")])
+    else:
+        # through Terminal, which already has camera permission
+        subprocess.Popen(["open", "-g", "-j", "-a", "Terminal",
+                          str(BASE / "followup.command")])
 
 
 def shut_down():
     if DRY_RUN:
         log("dry run: would shut down")
-        notify_phone("Test mode: the Mac would shut down now.")
+        notify_phone("Test mode: the computer would shut down now.")
         return
-    notify_phone("Shutting down your Mac now.")
-    subprocess.run(["sudo", "-n", "/sbin/shutdown", "-h", "now"])
+    notify_phone("Shutting down your computer now.")
+    if WINDOWS:
+        subprocess.run(["shutdown", "/s", "/t", "0"])
+    else:
+        subprocess.run(["sudo", "-n", "/sbin/shutdown", "-h", "now"])
 
 
 def handle(text):
@@ -43,7 +71,8 @@ def handle(text):
         shut_down()
     elif text:
         show_message(text)
-        notify_phone("Message shown on your Mac.")
+        notify_phone("Message shown. Checking again shortly.")
+        start_followup()
 
 
 def is_new(message):
@@ -77,7 +106,7 @@ def restart_after_sleep():
         time.sleep(2)
         if time.time() - last > 10:
             log("Mac was asleep, restarting")
-            os._exit(1)  # launchd starts it again
+            os._exit(1)  # launchd or run_listener.bat restarts it
         last = time.time()
 
 
